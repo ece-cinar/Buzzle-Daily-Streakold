@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Buzzle -DailyStreak</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    /* --- GENEL AYARLAR --- */
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f2f4f7;
+      font-family: "Montserrat", sans-serif;
+      transition: background 0.25s ease;
+      overflow: hidden;
+      user-select: none;
+    }
+    .app-wrapper { padding: 24px; }
+    
+    .phone {
+      width: 400px;
+      height: 820px;
+      border-radius: 54px;
+      border: 14px solid #111;
+      background: #111;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.25s ease, border-color 0.25s ease;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+    }
+    .phone-notch {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 160px; height: 34px;
+      border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+      background: #111; z-index: 100;
+    }
+    
+    /* --- EKRAN DÜZENİ --- */
+    .phone-screen {
+      width: 100%; height: 100%;
+      background: #ffffff;
+      border-radius: 40px;
+      padding: 50px 16px 20px; 
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-start;
+      gap: 10px; position: relative; overflow: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .top-bar-container, .week-container, .play-wrapper, .logo-container {
+        flex-shrink: 0; width: 100%;
+    }
+
+    .game-view {
+      display: flex; flex-direction: column; align-items: center;
+      width: 100%; gap: 10px; transition: opacity 0.3s ease;
+      flex: 1; justify-content: center; min-height: 0;
+    }
+    .game-view.hidden { display: none; opacity: 0; }
+
+    /* --- LOGO --- */
+    .logo-container {
+        display: flex; justify-content: center; align-items: center;
+        height: 90px; margin-bottom: 5px; margin-top: 5px;
+    }
+    .logo-img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.1)); }
+
+    /* --- TOP BAR --- */
+    .top-bar-container {
+        display: flex; align-items: center; justify-content: space-between;
+        width: 100%; height: 50px; margin-bottom: 5px;
+        position: relative; z-index: 50;
+    }
+
+    /* ================================================= */
+    /* --- AVATAR FRAME & BADGE EVOLUTION --- */
+    /* ================================================= */
+    .avatar-wrapper {
+        width: 52px; height: 52px;
+        border-radius: 14px;
+        background: #f0f0f0; 
+        overflow: visible;
+        position: relative;
+        display: flex; align-items: center; justify-content: center;
+        transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        z-index: 10;
+        border: 2px solid #ddd;
+    }
+    
+    .avatar-wrapper img.avatar-main { 
+        width: 100%; height: 100%; 
+        object-fit: cover; 
+        border-radius: 10px;
+        position: relative; z-index: 1;
+    }
+
+    .avatar-badge {
+        position: absolute;
+        bottom: -10px; right: -12px;
+        width: 28px; height: 28px;
+        z-index: 20;
+        filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+        opacity: 0; transform: scale(0);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        pointer-events: none;
+    }
+
+    /* --- TIER 1: WEEK 1 COMPLETED (NEON CYAN) --- */
+    .avatar-wrapper.frame-week-1 {
+        border: 2px solid #00d2ff;
+        box-shadow: 0 0 0 2px #005a8d, 0 0 10px rgba(0, 210, 255, 0.5);
+        transform: scale(1.02);
+    }
+
+    /* --- TIER 2: WEEK 2 COMPLETED (PLASMA PURPLE) --- */
+    .avatar-wrapper.frame-week-2 {
+        border: 2px solid #d900ff;
+        box-shadow: 0 0 0 2px #4b0082, 0 0 15px rgba(217, 0, 255, 0.6);
+        transform: scale(1.05);
+    }
+
+    /* --- TIER 3: WEEK 3 COMPLETED (MAGMA RED) --- */
+    .avatar-wrapper.frame-week-3 {
+        border: 3px solid #ff3300;
+        box-shadow: 0 0 0 2px #8b0000, 0 0 20px rgba(255, 51, 0, 0.7), inset 0 0 10px rgba(255, 165, 0, 0.5);
+        animation: pulseMagma 2s infinite;
+        transform: scale(1.08);
+    }
+    @keyframes pulseMagma {
+        0% { box-shadow: 0 0 0 2px #8b0000, 0 0 15px rgba(255, 51, 0, 0.6); }
+        50% { box-shadow: 0 0 0 2px #8b0000, 0 0 25px rgba(255, 51, 0, 1.0); }
+        100% { box-shadow: 0 0 0 2px #8b0000, 0 0 15px rgba(255, 51, 0, 0.6); }
+    }
+
+    /* --- TIER 4: SEASON COMPLETE (LEGENDARY GOLD + BADGE) --- */
+    .avatar-wrapper.frame-week-4 {
+        border: none; padding: 3px;
+        background: linear-gradient(135deg, #FFD700, #FDB931, #FFD700);
+        box-shadow: 0 0 0 3px #B8860B, 0 0 30px rgba(255, 215, 0, 0.8), inset 0 0 5px #fff;
+        transform: scale(1.15);
+    }
+    .avatar-wrapper.frame-week-4 .avatar-badge {
+        opacity: 1; transform: scale(1) rotate(-10deg);
+        animation: badgeFloat 3s ease-in-out infinite;
+    }
+    @keyframes badgeFloat {
+        0%, 100% { transform: scale(1) rotate(-10deg) translateY(0); }
+        50% { transform: scale(1.1) rotate(-5deg) translateY(-3px); }
+    }
+    /* ================================================= */
+
+    .hud-center {
+        flex: 1; margin: 0 10px;
+        border: 2px solid #111; border-radius: 16px;
+        height: 40px; background: #fff;
+        display: flex; align-items: center; justify-content: center;
+        gap: 8px; font-size: 14px; font-weight: 800;
+        box-shadow: 0 3px 0 #eee;
+    }
+
+    .settings-wrapper { position: relative; }
+    .settings-btn {
+        width: 44px; height: 44px;
+        border: 2px solid #111; border-radius: 50%;
+        background: #fff; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px; box-shadow: 0 3px 0 #ccc;
+        transition: transform 0.1s;
+    }
+    .settings-btn:active { transform: translateY(3px); box-shadow: none; }
+
+    .settings-dropdown {
+        position: absolute; top: 50px; right: 0;
+        width: 160px; background: #fff;
+        border: 2px solid #111; border-radius: 12px;
+        padding: 8px; display: none; flex-direction: column; gap: 6px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 100;
+    }
+    .settings-dropdown.show { display: flex; animation: fadeIn 0.2s; }
+    .setting-item {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 11px; font-weight: 700; padding: 6px 8px;
+        border-radius: 8px; background: #f9f9f9; border: 1px solid #eee;
+        cursor: pointer;
+    }
+    .setting-item span:first-child { text-transform: uppercase; }
+
+    /* --- TIMER --- */
+    .timer-minimal {
+        font-family: 'Anton', sans-serif;
+        font-size: 16px; padding: 2px 10px; letter-spacing: 1px; color: #111;
+        text-align: center; margin-top: 0px; margin-bottom: 10px;
+        background: rgba(0,0,0,0.05); border-radius: 8px; display: inline-block;
+    }
+    .timer-minimal.hidden { display: none; }
+
+    /* ========================================= */
+    /* --- BOARD ALIGNMENT LOGIC (HİZALAMA) --- */
+    
+    .board-wrapper { 
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        width: 100%; margin-bottom: 10px; margin-left: 30px;
+    }
+    .board-row-container {
+        display: flex; align-items: flex-start; justify-content: center; gap: 6px;
+    }
+
+    /* --- 3x3 GRID (DAILY) --- */
+    .grid { 
+        display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); 
+        gap: 6px; padding: 6px; border: 3px solid #111; border-radius: 14px;
+        background: #e5e7eb; width: 240px; height: 240px; box-sizing: border-box; 
+        flex-shrink: 0; transition: width 0.3s, height 0.3s;
+    }
+    .top-track { 
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; 
+        width: 240px; margin-left: -55px; padding: 0 9px; box-sizing: border-box;
+    }
+    .side-track { 
+        display: grid; grid-template-rows: repeat(3, 1fr); gap: 6px; 
+        height: 240px; width: 60px; padding: 9px 0; box-sizing: border-box;
+    }
+    
+    /* --- 4x4 GRID (LEVEL) --- */
+    .grid.x4 { 
+        grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); 
+        gap: 5px; padding: 5px; width: 280px; height: 280px; 
+    }
+    .top-track.x4 { 
+        grid-template-columns: repeat(4, 1fr); gap: 5px; width: 280px; padding: 0 8px; 
+    }
+    .side-track.x4 { 
+        grid-template-rows: repeat(4, 1fr); gap: 5px; height: 280px; width: 55px; padding: 8px 0;
+    }
+    
+    /* --- KUTULAR --- */
+    .track-slot { 
+        width: 90%; height: 90%; display: flex; align-items: center; justify-content: center; 
+        position: relative; border-radius: 10px; border: 2px solid #ddd; background: #fff; 
+        box-shadow: 0 3px 0 #eee; overflow: hidden; aspect-ratio: 1 / 1; 
+    }
+    .track-slot img { 
+        width: 55%; height: 55%; object-fit: contain; 
+        transition: transform 0.2s, opacity 0.3s ease; z-index: 1; opacity: 1; 
+    }
+    .track-slot.completed { border-color: transparent; background: transparent; box-shadow: none; }
+    .track-slot.completed img { display: none; }
+    .track-slot.completed::before { 
+        content: "✓"; position: absolute; inset: 0; 
+        background: #22c55e; color: #fff; display: flex; align-items: center; justify-content: center; 
+        font-size: 24px; font-weight: 900; border-radius: 8px; z-index: 100; 
+        animation: popTick 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        box-shadow: 0 4px 10px rgba(34,197,94,0.4); 
+    }
+
+    .cell { 
+        width: 100%; height: 100%; border: 2px solid #ccc; border-radius: 8px; background: #fff; 
+        display: flex; justify-content: center; align-items: center; font-size: 28px; 
+        cursor: pointer; user-select: none; position: relative; transition: all 0.1s ease; box-shadow: 0 3px 0 #ccc; 
+    }
+    .cell:active { transform: translateY(3px); box-shadow: none; }
+    .cell.check { background: #dcfce7; border-color: #22c55e; box-shadow: 0 3px 0 #16a34a; }
+    .cell.check::before { content: "✓"; color: #16a34a; font-weight: 800; font-size: 32px; }
+    .cell.cross { background: #fee2e2; border-color: #ef4444; box-shadow: 0 3px 0 #b91c1c; }
+    .cell.cross::before { content: "✕"; color: #dc2626; font-weight: 800; font-size: 32px; }
+
+    /* --- Animations --- */
+    @keyframes popTick { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    .bingo-popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 60px; font-weight: 900; color: gold; text-shadow: 0 0 12px #ffea00, 0 0 24px #ff9900; opacity: 0; pointer-events: none; display: none; z-index: 999; width: 100%; text-align: center; }
+    .bingo-popup.show { display: block; animation: bingoFlash 1.5s ease-out forwards; }
+    @keyframes bingoFlash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 40% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } }
+    .cell.bingo-glow { animation: cellGlow 1.5s ease-out; }
+    @keyframes cellGlow { 0% { background: #fffceb; transform: scale(1.0); } 50% { background: #fff5c2; box-shadow: 0 0 14px rgba(255, 215, 0, 0.9); transform: scale(1.05); } 100% { background: #ffffff; transform: scale(1.0); } }
+    .flying-asset, .flying-coin, .flying-collection { position: absolute; object-fit: contain; z-index: 2000; pointer-events: none; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.4)); }
+    .flying-asset { width: 60px; height: 60px; }
+    .flying-collection { width: 40px; height: 40px; transition: left 0.8s, top 0.8s, transform 0.8s, opacity 0.2s; }
+    .flying-coin { width: 28px; height: 28px; transition: left 0.8s, top 0.8s, transform 0.8s, opacity 0.2s; }
+
+    /* --- OVERLAYS --- */
+    .common-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 3000; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #fff; }
+    .common-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+    .celebration-card { background: linear-gradient(135deg, #fff 0%, #f0fdf4 100%); width: 280px; border-radius: 30px; padding: 30px 20px; display: flex; flex-direction: column; align-items: center; border: 4px solid #111; position: relative; overflow: hidden; }
+    .cel-icon { font-size: 48px; margin-bottom: 10px; animation: bounce 1s infinite; z-index: 2; }
+    .cel-title { font-family: 'Anton', sans-serif; font-size: 38px; color: #2ecc71; text-transform: uppercase; line-height: 0.9; margin-bottom: 10px; z-index: 2; text-shadow: 2px 2px 0 #111; }
+    .cel-text { font-size: 13px; font-weight: 700; color: #444; margin-bottom: 24px; z-index: 2; }
+    .cel-btn { background: #2ecc71; color: #fff; border: 2px solid #111; padding: 14px 30px; font-family: 'Anton', sans-serif; font-size: 20px; text-transform: uppercase; border-radius: 50px; cursor: pointer; transition: transform 0.1s; z-index: 2; box-shadow: 0 6px 0 #14532d; }
+    .cel-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #14532d; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    
+    .common-card { background: #fff; color: #111; width: 280px; border-radius: 24px; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; border: 2px solid #111; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .common-title { font-family: 'Anton', sans-serif; font-size: 32px; color: #e55039; text-transform: uppercase; letter-spacing: 0.05em; line-height: 1; }
+    .common-text { font-size: 13px; font-weight: 600; color: #636e72; margin-bottom: 8px; }
+    .rewards-grid-display { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; width: 100%; max-height: 140px; overflow-y: auto; padding: 4px; }
+    .reward-item-mini { position: relative; width: 50px; height: 50px; border-radius: 12px; border: 2px solid #eee; display: flex; align-items: center; justify-content: center; background: #fff; box-shadow: 0 4px 0 #eee; }
+    .reward-item-mini img { width: 32px; height: 32px; object-fit: contain; }
+    .reward-badge { position: absolute; bottom: -6px; right: -6px; background: #2ecc71; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 5px; border-radius: 6px; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .common-btn { background: #2ecc71; color: #fff; border: 2px solid #111; padding: 10px 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 30px; cursor: pointer; transition: transform 0.1s; }
+    .common-btn:hover { transform: scale(1.05); }
+    .level-timer-box { background: #111; color: #2ecc71; padding: 8px 16px; border-radius: 8px; font-family: 'Anton', sans-serif; font-size: 24px; letter-spacing: 0.1em; margin-top: 8px; }
+
+    /* --- SEASON REWARD OVERLAY (GÜNCELLENDİ) --- */
+    .season-reward-card {
+        background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+        width: 300px;
+        border-radius: 40px;
+        padding: 40px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        border: 4px solid #fff;
+        box-shadow: 0 0 50px rgba(255, 215, 0, 0.6);
+        position: relative;
+        overflow: hidden;
+        animation: popTick 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .season-reward-card::before {
+        content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.4) 10%, transparent 60%);
+        animation: rotateBg 10s linear infinite;
+        pointer-events: none;
+    }
+    @keyframes rotateBg { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    
+    .sr-title {
+        font-family: 'Anton', sans-serif;
+        font-size: 42px;
+        color: #fff;
+        text-transform: uppercase;
+        line-height: 1;
+        margin-bottom: 10px;
+        z-index: 2;
+        text-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    }
+    .sr-subtitle {
+        font-size: 14px;
+        font-weight: 800;
+        color: #fff;
+        opacity: 0.9;
+        margin-bottom: 20px;
+        z-index: 2;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    /* GÜNCELLENMİŞ SR-AMOUNT STİLİ */
+    .sr-amount {
+        font-family: 'Anton', sans-serif;
+        font-size: 56px;
+        color: #fff;
+        margin-bottom: 20px;
+        z-index: 2;
+        text-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px; /* Yazı ile resim arası boşluk */
+    }
+    /* YENİ EKLENEN COIN GÖRSEL STİLİ */
+    .sr-coin-img {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3));
+        margin-top: -6px;
+    }
+
+    .sr-btn {
+        background: #fff;
+        color: #FF8C00;
+        border: none;
+        padding: 14px 40px;
+        font-family: 'Anton', sans-serif;
+        font-size: 20px;
+        text-transform: uppercase;
+        border-radius: 50px;
+        cursor: pointer;
+        z-index: 2;
+        box-shadow: 0 5px 0 #e6e6e6;
+        transition: transform 0.1s;
+    }
+    .sr-btn:active { transform: translateY(4px); box-shadow: none; }
+
+
+    /* --- Daily & Store Popups --- */
+    .daily-card, .store-card { width: 280px; border-radius: 28px; background: #ffffff; border: 2px solid #111; box-shadow: 0 10px 26px rgba(0,0,0,0.35); padding: 16px 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; position: relative; }
+    .daily-hud-bar, .store-hud-bar { width: 80%; border-radius: 4px; border: 1px solid #111; padding: 4px 8px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .daily-title-main { margin-top: 12px; font-family: 'Anton', sans-serif; font-size: 32px; font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 2px 2px 0px rgba(0,0,0,0.1); line-height: 1; }
+    .daily-title-sub { font-family: 'Anton', sans-serif; font-size: 24px; font-weight: 400; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #444; }
+    .daily-inner, .store-inner { margin-top: 6px; border-radius: 26px; border: 1px solid #111; padding: 10px 12px 12px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .daily-select-label { margin-top: 4px; font-size: 11px; font-weight: 600; }
+    .daily-reward-box { border-radius: 4px; border: 1px solid #111; height: 60px; display: flex; align-items: center; justify-content: center; margin-top: 4px; }
+    .daily-reward-box img { width: 40px; height: 40px; object-fit: contain; }
+    .daily-actions { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+    .daily-action-btn { min-width: 80px; border-radius: 999px; border: 2px solid #111; padding: 6px 10px; font-size: 12px; font-weight: 700; background: #fff; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; transition: all 0.1s ease; box-shadow: 0 4px 0 #eee; }
+    .daily-action-btn:active { transform: translateY(2px); box-shadow: 0 0 0 #eee; }
+    .store-box-title { font-size: 14px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 4px; }
+    .store-box { border-radius: 22px; border: 1px solid #111; padding: 8px 6px; width: 100%; background: #fff; min-height: 50px; }
+    .store-list { display: flex; flex-direction: column; gap: 0px; max-height: 180px; overflow-y: auto; }
+    .store-row { display: flex; align-items: center; padding: 8px 4px; border-bottom: 1px solid #eee; gap: 8px; }
+    .store-row:last-child { border-bottom: none; }
+
+    /* --- Obstacle Panel --- */
+    .obstacle-panel-overlay, .daily-overlay, .store-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 70; display: none; align-items: center; justify-content: center; }
+    .obstacle-panel-overlay.show, .daily-overlay.show, .store-overlay.show { display: flex; }
+    .obstacle-panel { width: 260px; border-radius: 18px; background: #fff; border: 2px solid #111; box-shadow: 0 10px 26px rgba(0,0,0,0.35); padding: 10px 10px 14px; position: relative; overflow: hidden; transition: transform 0.2s ease; }
+    .obstacle-panel-header { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    .obstacle-stage { position: relative; border-radius: 14px; background: #e5f0ff; border: 2px solid #1d4ed8; padding: 18px 8px 10px; overflow: hidden; }
+    .curtain { position: absolute; top: -4px; bottom: -4px; width: 52%; background: linear-gradient(180deg,#1d4ed8,#1e40af); box-shadow: inset 0 0 10px rgba(0,0,0,0.3); transition: transform 0.7s ease; z-index: 2; }
+    .curtain-left { left: -2px; }
+    .curtain-right { right: -2px; }
+    .obstacle-panel.open .curtain-left { transform: translateX(-100%); }
+    .obstacle-panel.open .curtain-right { transform: translateX(100%); }
+    .obstacle-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px; margin-top: 4px; max-height: 150px; overflow-y: auto; }
+    .obstacle-card { background: rgba(255,255,255,0.9); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+    .obstacle-card img { width: 40px; height: 40px; object-fit: contain; display: block; }
+    .obstacle-card-name { font-weight: 700; }
+
+    /* --- Footer Buttons --- */
+    .play-wrapper { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 5px; }
+    .menu-btn, .play-btn { width: 100%; padding: 15px 0; border: 3px solid #111; border-radius: 18px; font-family: 'Anton', sans-serif; font-size: 18px; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; position: relative; top: 0; transition: all 0.1s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .menu-btn { background: #fff; color: #111; box-shadow: 0 5px 0 #95a5a6; }
+    .menu-btn:active { top: 5px; box-shadow: none; }
+    .play-btn { background: #2ecc71; color: #fff; box-shadow: 0 5px 0 #27ae60; }
+    .play-btn:active { top: 5px; box-shadow: none; }
+
+    /* --- Week & Streak (DYNAMIC) --- */
+    .week-container { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 8px; gap: 8px; }
+    .calendar-strip { flex: 1; background: #f8f8f8; padding: 6px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; border: 2px solid #111; box-shadow: 0 3px 0 #e5e7eb; }
+    
+    .day-pill { 
+        width: 32px; height: 32px; 
+        display: flex; align-items: center; justify-content: center; 
+        font-size: 12px; font-weight: 800; 
+        border-radius: 8px; 
+        color: #9ca3af; background: #fff; border: 1px solid #d1d5db; 
+        cursor: pointer; 
+        transition: all 0.1s ease;
+        user-select: none;
+    }
+    .day-pill:active { transform: scale(0.9); }
+
+    /* Status Colors */
+    .day-pill.success { color: #fff; background: #22c55e; border-color: #16a34a; }
+    .day-pill.fail { color: #fff; background: #facc15; border-color: #ca8a04; } /* Yellow: Missed */
+    .day-pill.recoverable { color: #fff; background: #3b82f6; border-color: #1d4ed8; } /* Blue: Recoverable */
+    
+    /* DYNAMIC ACTIVE DAY (Shiny Gray) */
+    .day-pill.active { 
+        background: linear-gradient(145deg, #f3f4f6 0%, #d1d5db 100%); 
+        color: #1f2937; 
+        border: 1px solid #9ca3af; 
+        transform: scale(1.05); 
+        box-shadow: 0 2px 5px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.9); 
+        cursor: default; 
+    }
+
+    /* STREAK BUTONU */
+    .streak-btn { 
+        position: relative; 
+        width: 50px; 
+        height: 50px; 
+        background: linear-gradient(to bottom, #ffd700, #ff8c00); 
+        border-radius: 14px; 
+        display: flex; align-items: center; justify-content: center; 
+        cursor: pointer; 
+        box-shadow: 0 3px 0 #b35900; 
+        border: 2px solid #111; 
+        transition: transform 0.1s, box-shadow 0.1s; 
+    }
+    .streak-btn:active { transform: translateY(3px); box-shadow: none; }
+    
+    .streak-content { 
+        display: flex; flex-direction: column; 
+        align-items: center; justify-content: center; 
+        gap: 0px; 
+    }
+    .streak-icon { 
+        font-size: 18px; 
+        filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2)); 
+        line-height: 1;
+        margin-bottom: 2px;
+    }
+    .streak-count { 
+        font-size: 15px; 
+        font-weight: 900; color: #fff; 
+        text-shadow: 0 1px 2px rgba(0,0,0,0.5); 
+        margin-top: 0; 
+        line-height: 1;
+    }
+
+    /* --- Modal --- */
+    .modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(2px); z-index: 200; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .season-card { background: #fff; border: 3px solid #111; border-radius: 24px; padding: 24px 20px; width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; }
+    .season-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .nav-arrow { background: #fff; border: 2px solid #111; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 3px 0 #ccc; transition: transform 0.1s; user-select: none; }
+    .nav-arrow:active { transform: translateY(3px); box-shadow: none; }
+    .season-header-title { color: #111; font-family: 'Anton', sans-serif; font-size: 28px; font-weight: 400; text-transform: uppercase; letter-spacing: 1px; }
+    .season-box { border: 2px solid #111; border-radius: 16px; padding: 15px; background: #f8fafc; }
+    .progress-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .week-label { 
+        font-weight: 800; 
+        font-size: 14px; 
+        width: 30px; 
+        text-align: left; 
+        color: #333; 
+        text-transform: uppercase; 
+        
+        -webkit-user-select: none; /* Safari ve Chrome için kritik */
+        -moz-user-select: none;    /* Firefox için */
+        -ms-user-select: none;     /* Edge/IE için */
+        user-select: none;         /* Standart */
+        cursor: default;           /* İmlecin metin seçme çubuğuna dönüşmesini engeller */
+    }
+    .dots-container { display: flex; gap: 6px; }
+    .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ccc; background-color: #e6e6e6; cursor: pointer; transition: transform 0.1s; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.1); }
+    .dot:active { transform: scale(0.9); }
+    .dot.green { background-color: #4cd964; border-color: #3cb853; box-shadow: inset 0 -3px 0 #2e8b40; }
+    .dot.yellow { background-color: #facc15; border-color: #ca8a04; box-shadow: inset 0 -3px 0 #a16207; }
+    .dot.blue { background-color: #3b82f6; border-color: #1d4ed8; box-shadow: inset 0 -3px 0 #1e40af; }
+    /* Kırmızı: Geçmiş Sezon Kalıcı Kilitli */
+/* --- Kırmızı: Geçmiş Sezon Kalıcı Kilitli --- */
+.dot.red { 
+    background-color: #ef4444; 
+    border-color: #b91c1c; 
+    box-shadow: inset 0 -3px 0 #7f1d1d; 
+}
+
+/* Dark Mode için Kırmızı */
+body.dark-mode .dot.red { 
+    background-color: #b91c1c; 
+    border-color: #7f1d1d; 
+}
+
+/* Üst Bar (Calendar Strip) için Kırmızı Durumu */
+.day-pill.locked { 
+    color: #fff; 
+    background: #ef4444; 
+    border-color: #b91c1c; 
+}
+body.dark-mode .day-pill.locked {
+    background: #7f1d1d;
+    border-color: #450a0a;
+}
+    .dot.empty { background-color: #e6e6e6; border-color: #ccc; }
+    .info-text { font-size: 11px; color: #888; margin-top: 15px; line-height: 1.4; font-weight: 600; }
+    .close-modal-btn { margin-top: 20px; display: inline-block; padding: 12px 36px; background: #111; color: #fff; border-radius: 30px; font-weight: 800; font-size: 16px; cursor: pointer; transition: transform 0.1s; box-shadow: 0 4px 0 #555; }
+    .close-modal-btn:active { transform: translateY(4px); box-shadow: none; }
+
+    /* DARK MODE OVERRIDES */
+    body.dark-mode .phone { background: #020617; border-color: #1e293b; }
+    body.dark-mode .phone-screen { background: #0f172a; }
+    body.dark-mode .hud-center, body.dark-mode .settings-btn { background: #1e293b; border-color: #4b5563; color: #e5e7eb; box-shadow: 0 3px 0 #0f172a; }
+    body.dark-mode .avatar-wrapper { border-color: #4b5563; box-shadow: 0 3px 0 #0f172a; }
+    body.dark-mode .settings-dropdown { background: #1e293b; border-color: #475569; color: #fff; }
+    body.dark-mode .setting-item { background: #334155; border-color: #475569; color: #fff; }
+    body.dark-mode .setting-item:active { background: #475569; }
+    body.dark-mode .timer-minimal { color: #fff; background: rgba(255,255,255,0.1); }
+    body.dark-mode .cell { border-color: #4b5563; background: #1e293b; box-shadow: 0 3px 0 #0f172a; }
+    body.dark-mode .track-slot { background: #1e293b; border-color: #475569; box-shadow: 0 3px 0 #0f172a; }
+    body.dark-mode .grid { background: #020617; border-color: #334155; }
+    body.dark-mode .common-card, body.dark-mode .celebration-card { background: #1e293b; color: #e5e7eb; border-color: #475569; }
+    body.dark-mode .common-text, body.dark-mode .cel-text { color: #ccc; }
+    body.dark-mode .calendar-strip { background: #1e293b; border-color: #333; box-shadow: 0 3px 0 #0f172a; }
+    body.dark-mode .day-pill { background: #334155; color: #94a3b8; border-color: #475569; }
+    body.dark-mode .day-pill.success { background: #15803d; color: #fff; border-color: #166534; }
+    body.dark-mode .day-pill.fail { background: #a16207; color: #fff; border-color: #854d0e; }
+    body.dark-mode .day-pill.recoverable { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+    body.dark-mode .day-pill.active { background: #e2e8f0; color: #111; }
+    body.dark-mode .streak-btn { border-color: #333; box-shadow: 0 3px 0 #7c2d12; }
+    body.dark-mode .season-card { background: #1e293b; border-color: #475569; color: #fff; }
+    body.dark-mode .season-header-title { color: #fff; }
+    body.dark-mode .season-box { background: #0f172a; border-color: #333; }
+    body.dark-mode .nav-arrow { background: #1e293b; border-color: #475569; color: #fff; box-shadow: 0 3px 0 #0f172a; }
+    body.dark-mode .week-label { color: #e5e7eb; }
+    body.dark-mode .dot.empty { background-color: #334155; border-color: #475569; }
+    body.dark-mode .close-modal-btn { background: #fff; color: #000; box-shadow: 0 4px 0 #ccc; }
+    body.dark-mode .menu-btn { background: #1e293b; color: #fff; border-color: #475569; box-shadow: 0 5px 0 #0f172a; }
+    body.dark-mode .season-reward-card { border-color: #1e293b; }
+
+  </style>
+</head>
+
+<body>
+<div class="app-wrapper">
+  <div class="phone">
+    <div class="phone-notch"></div>
+    
+    <div class="phone-screen">
+      
+      <div class="modal-overlay" id="seasonModal">
+        <div class="season-card">
+            <div class="season-nav">
+                <div class="nav-arrow" id="prevSeasonBtn">❮</div>
+                <div class="season-header-title" id="seasonTitleDisplay">SEASON 1</div>
+                <div class="nav-arrow" id="nextSeasonBtn">❯</div>
+            </div>
+            <div class="season-box" id="seasonBox">
+                <div id="weeksContainer"></div>
+            </div>
+            <div class="common-text" style="font-size:10px; margin-top:10px;">
+                
+            </div>
+            <div class="close-modal-btn" id="closeSeasonModal">CLOSE</div>
+        </div>
+      </div>
+
+      <div id="seasonRewardOverlay" class="common-overlay">
+        <div class="season-reward-card">
+            <div class="sr-title">COMPLETED!</div>
+            <div class="sr-subtitle" id="srSubtitle">WEEK 1 REWARD</div>
+            <div class="sr-amount" id="srAmount">+1000</div>
+            <button id="srClaimBtn" class="sr-btn">COLLECT</button>
+        </div>
+      </div>
+
+      <div id="transitionOverlay" class="common-overlay">
+        <div class="celebration-card">
+            <div class="confetti-bg"></div>
+            <div class="cel-icon">🏆</div>
+            <div class="cel-title">DAILY CHALLENGE<br>COMPLETED!</div>
+            <div class="cel-text"> Ready for the Buzzle levels?</div>
+            <button id="transBtn" class="cel-btn">PLAY</button>
+        </div>
+      </div>
+
+      <div id="timesUpOverlay" class="common-overlay">
+        <div class="common-card">
+            <div class="common-title">TIME'S UP!</div>
+            <div class="common-text">You still won these!</div>
+            <div class="rewards-grid-display" id="timesUpGrid"></div>
+            <button id="timesUpClaimBtn" class="common-btn">CLAIM ALL</button>
+        </div>
+      </div>
+
+      <div id="levelCompleteOverlay" class="common-overlay" style="cursor: pointer;">
+        <div class="common-card">
+            <div class="common-title">CONGRATULATIONS!</div>
+            <div class="common-text">You have completed all Buzzle levels! New levels are coming soon.</div>
+            <div class="level-timer-box" id="nextLevelTimer">04:00:00</div>
+            <div class="common-text" style="margin-top:4px;">until new levels</div>
+            <div class="common-text" style="font-size: 20px; color: #e55039; font-weight: 800; margin-top: 10px;">SEE YOU SOON!</div>
+            <div style="font-size: 10px; opacity: 0.5; margin-top: 5px;">(Tap anywhere to restart)</div>
+        </div>
+      </div>
+
+      <div id="bingoPopup" class="bingo-popup">BINGO!</div>
+
+      <div class="top-bar-container">
+        <div class="avatar-wrapper">
+            <img src="image-2.png" alt="Avatar" class="avatar-main">
+            <img src="badge2.png" alt="Season Badge" class="avatar-badge">
+        </div>
+
+        <div class="hud-center" id="hudTarget">
+            <span>COINS:</span>
+            <span id="hudCoinCounter">0</span>
+            <img src="image (1).png" style="width:16px; height:16px; border-radius:50%; object-fit:cover;">
+        </div>
+
+        <div class="settings-wrapper">
+            <div class="settings-btn" id="settingsBtn">⚙️</div>
+            <div class="settings-dropdown" id="settingsDropdown">
+                <div class="setting-item" id="themeToggleItem">
+                    <span>Dark Mode</span>
+                    <span id="themeStateText">OFF</span>
+                </div>
+                <div class="setting-item" id="animToggleItem">
+                    <span>Animations</span>
+                    <span id="animStateText">ON</span>
+                </div>
+                <div class="setting-item" id="timerToggleItem">
+                    <span>Timer</span>
+                    <span id="timerStateText">ON</span>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <div id="view-daily" class="game-view">
+        <div class="logo-container">
+            <img src="db_logotype (1).png" alt="Buzzle Daily Logo" class="logo-img">
+        </div>
+
+        <div class="week-container">
+            <div class="calendar-strip" id="calendarStrip">
+                <div class="day-pill" id="day0">M</div>
+                <div class="day-pill" id="day1">T</div>
+                <div class="day-pill" id="day2">W</div>
+                <div class="day-pill" id="day3">T</div>
+                <div class="day-pill" id="day4">F</div>
+                <div class="day-pill" id="day5">S</div>
+                <div class="day-pill" id="day6">S</div>
+            </div>
+            
+            <div class="streak-btn" id="streakTrigger">
+                <div class="streak-content">
+                    <span class="streak-icon">🔥</span>
+                    <span class="streak-count" id="streakNumber">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="timer-minimal" id="minimalTimerDisplay">
+             <span id="timerDisplay">24:00:00</span>
+        </div>
+        
+        <div class="board-wrapper">
+          <div class="top-track" id="topTrack3">
+            <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+          </div>
+          
+          <div class="board-row-container">
+            <div class="grid" id="grid3">
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            </div>
+            <div class="side-track" id="sideTrack3">
+              <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-level" class="game-view hidden">
+        <div class="logo-container">
+             <img src="db_logotype (1).png" alt="Buzzle Level Logo" class="logo-img">
+        </div>
+        
+        <div class="section timer" id="levelTargetSection" style="cursor: pointer; background: #2ecc71; color: #fff; border:none; box-shadow: 0 3px 0 #14532d; margin-bottom:10px; font-weight:800; letter-spacing:1px; padding: 6px 16px; border-radius: 12px; font-family:'Montserrat',sans-serif; font-size:12px;" title="Tap to Clear Board">
+            LEVEL 1 TARGET
+        </div>
+
+        <div class="board-wrapper">
+          <div class="top-track x4" id="topTrack4">
+            <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+          </div>
+          <div class="board-row-container">
+            <div class="grid x4" id="grid4">
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+              <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            </div>
+            <div class="side-track x4" id="sideTrack4">
+              <div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div><div class="track-slot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="play-wrapper">
+        <button class="menu-btn" id="obstacleTrigger">TODAY'S OBSTACLE</button>
+        <button class="play-btn" id="mainPlayBtn">PLAY</button>
+      </div>
+
+      <button class="icon-btn" id="timesUpTrigger" style="position:absolute; bottom: 90px; right: 20px; opacity:0; pointer-events:auto;" title="Hidden Dev Button">T</button>
+
+      <div id="obstaclePanelOverlay" class="obstacle-panel-overlay">
+        <div id="obstaclePanel" class="obstacle-panel">
+          <div class="obstacle-panel-header">
+            <span class="obstacle-panel-title">TODAY'S OBSTACLE</span>
+            <button id="obstaclePanelClose" class="obstacle-panel-close" style="border:none;background:none;font-weight:bold;cursor:pointer;">✕</button>
+          </div>
+          <div class="obstacle-stage">
+            <div class="curtain curtain-left"></div>
+            <div class="curtain curtain-right"></div>
+            <div id="obstacleGrid" class="obstacle-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="dailyOverlay" class="daily-overlay">
+        <div class="daily-card">
+          <div class="daily-hud-bar">HUD</div>
+          <div class="daily-title-main">DAILY</div>
+          <div class="daily-title-sub">CHALLENGE</div>
+          <div class="daily-inner">
+            <div class="daily-select-label">Select Reward:</div>
+            <div class="daily-reward-box">
+              <img id="dailyRewardImg" src="" alt="Reward">
+            </div>
+            <div class="daily-actions">
+              <button id="dailyClaimBtn" class="daily-action-btn">CLAIM</button>
+              <button id="dailyStoreBtn" class="daily-action-btn">STORE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="storeOverlay" class="store-overlay">
+        <div class="store-card">
+          <div class="store-inner">
+            <div class="store-box-title">BINGOBOX</div>
+            <div class="store-box">
+              <div id="storeList" class="store-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  /* --- GLOBAL UI REFERENCES --- */
+  const popup = document.getElementById("bingoPopup");
+  const mainPlayBtn = document.getElementById("mainPlayBtn");
+  const timerDisplay = document.getElementById("timerDisplay");
+  const phoneScreen = document.querySelector(".phone-screen");
+  const hudCoinCounter = document.getElementById("hudCoinCounter");
+  const hudTarget = document.getElementById("hudTarget");
+  
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsDropdown = document.getElementById("settingsDropdown");
+  const themeToggleItem = document.getElementById("themeToggleItem");
+  const animToggleItem = document.getElementById("animToggleItem");
+  const timerToggleItem = document.getElementById("timerToggleItem");
+  const themeStateText = document.getElementById("themeStateText");
+  const animStateText = document.getElementById("animStateText");
+  const timerStateText = document.getElementById("timerStateText");
+  const minimalTimerDisplay = document.getElementById("minimalTimerDisplay");
+
+  const obstacleTrigger = document.getElementById("obstacleTrigger");
+  const obstaclePanelOverlay = document.getElementById("obstaclePanelOverlay");
+  const obstaclePanel = document.getElementById("obstaclePanel");
+  const obstaclePanelClose = document.getElementById("obstaclePanelClose");
+  const obstacleGrid = document.getElementById("obstacleGrid");
+
+  const dailyOverlay = document.getElementById("dailyOverlay");
+  const dailyRewardImg = document.getElementById("dailyRewardImg");
+  const dailyClaimBtn = document.getElementById("dailyClaimBtn");
+  const dailyStoreBtn = document.getElementById("dailyStoreBtn");
+
+  const storeOverlay = document.getElementById("storeOverlay");
+  const storeList = document.getElementById("storeList");
+
+  const viewDaily = document.getElementById("view-daily");
+  const viewLevel = document.getElementById("view-level");
+  
+  const transitionOverlay = document.getElementById("transitionOverlay");
+  const transBtn = document.getElementById("transBtn");
+
+  const timesUpOverlay = document.getElementById("timesUpOverlay");
+  const timesUpClaimBtn = document.getElementById("timesUpClaimBtn");
+  const timesUpTrigger = document.getElementById("timesUpTrigger");
+  const timesUpGrid = document.getElementById("timesUpGrid");
+
+  const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
+  const nextLevelTimer = document.getElementById("nextLevelTimer");
+  
+  const streakTrigger = document.getElementById("streakTrigger");
+  const seasonModal = document.getElementById("seasonModal");
+  const closeSeasonModal = document.getElementById("closeSeasonModal");
+  const weeksContainer = document.getElementById("weeksContainer");
+  const streakNumberDisplay = document.getElementById("streakNumber");
+  const prevSeasonBtn = document.getElementById("prevSeasonBtn");
+  const nextSeasonBtn = document.getElementById("nextSeasonBtn");
+  const seasonTitleDisplay = document.getElementById("seasonTitleDisplay");
+  const seasonBox = document.getElementById("seasonBox");
+
+  // REWARD REFERENCES
+  const seasonRewardOverlay = document.getElementById("seasonRewardOverlay");
+  const srSubtitle = document.getElementById("srSubtitle");
+  const srAmount = document.getElementById("srAmount");
+  const srClaimBtn = document.getElementById("srClaimBtn");
+
+  /* --- DATA & CONFIG --- */
+  const POWER_UP_LIST = [ "image (2).png", "image (4).png", "image (5).png", "image (6).png", "image (7).png" ];
+  const OBSTACLE_DATA = [
+    { id: "Walkman", name: "Walkman", img: "Walkman_1.png" },
+    { id: "Cupboard", name: "Cupboard", img: "Cupboard_Base.png" },
+    { id: "Lantern", name: "Lantern", img: "b_lantern_obs.png" },
+    { id: "Frog", name: "Frog", img: "Frog.png" }
+  ];
+
+  /* --- GAME STATE --- */
+  let coinTotal = parseInt(localStorage.getItem("buzzleCoins")) || 10000; 
+  hudCoinCounter.textContent = coinTotal;
+  
+  let currentStreak = 0;
+  let storedItems = [];
+  let isAnimatingBingo = false;
+  let bingoQueue = [];
+  let coinTimers = {};
+  
+  let animationsEnabled = true;
+  let timerVisible = true;
+  let isLevelFinished = false; 
+
+  // Engine State
+  let currentGridSize = 3; 
+  let activeCells = [];
+  let activeTopSlots = [];
+  let activeSideSlots = [];
+  let lineCompleted = [];
+  let activeAllLines = [];
+  
+  /* --- SEASON DATA STATE --- */
+  let currentSeasonIndex = 0; 
+  const allSeasons = [
+      { 
+        name: "SEASON 1", 
+        claimedWeeks: [],
+        weeks: [
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0] 
+      ]},
+      { 
+        name: "SEASON 2", 
+        claimedWeeks: [],
+        weeks: [
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0]
+        ] 
+      },
+      { 
+        name: "SEASON 3", 
+        claimedWeeks: [],
+        weeks: [
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0]
+        ] 
+      },
+      { 
+        name: "SEASON 4", 
+        claimedWeeks: [],
+        weeks: [
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0], 
+          [0, 0, 0, 0, 0, 0, 0]
+        ] 
+      }
+  ];
+
+  /* --- SETTINGS LOGIC --- */
+  settingsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      settingsDropdown.classList.toggle("show");
+  });
+  
+  document.addEventListener("click", (e) => {
+      if (!settingsDropdown.contains(e.target) && e.target !== settingsBtn) {
+          settingsDropdown.classList.remove("show");
+      }
+  });
+
+  // Dark Mode Toggle
+  const savedTheme = localStorage.getItem("buzzleTheme");
+  if (savedTheme === "dark") { 
+      document.body.classList.add("dark-mode"); 
+      themeStateText.textContent = "ON";
+  }
+  themeToggleItem.addEventListener("click", () => {
+      const isDark = document.body.classList.toggle("dark-mode");
+      themeStateText.textContent = isDark ? "ON" : "OFF";
+      localStorage.setItem("buzzleTheme", isDark ? "dark" : "light");
+  });
+
+  // Animation Toggle
+  animToggleItem.addEventListener("click", () => {
+      animationsEnabled = !animationsEnabled;
+      animStateText.textContent = animationsEnabled ? "ON" : "OFF";
+  });
+
+  // --- TIMER TOGGLE: RESET ONLY (No Reward) ---
+  timerToggleItem.addEventListener("click", () => {
+      // Visual feedback
+      timerStateText.textContent = "DONE";
+      setTimeout(() => timerStateText.textContent = "ON", 1000);
+      
+      // Zero out the timer immediately
+      remainingSeconds = 0;
+      if(timerDisplay) timerDisplay.textContent = "00:00:00";
+      if(minimalTimerDisplay) minimalTimerDisplay.querySelector("span").textContent = "00:00:00";
+  });
+
+  /* --- START GAME DIRECTLY --- */
+  function startGameDirectly(size) {
+      currentGridSize = size;
+      const needed = size * 2;
+      let slotResults = [];
+      let itemCounts = {};
+      POWER_UP_LIST.forEach(p => itemCounts[p] = 0);
+
+      for(let i=0; i<needed; i++) {
+          const validOptions = POWER_UP_LIST.filter(p => itemCounts[p] < 2);
+          if(validOptions.length > 0) {
+              const randomItem = validOptions[Math.floor(Math.random() * validOptions.length)];
+              slotResults.push(randomItem);
+              itemCounts[randomItem]++;
+          } else {
+              const fallback = POWER_UP_LIST[Math.floor(Math.random() * POWER_UP_LIST.length)];
+              slotResults.push(fallback);
+          }
+      }
+      initGameBoard(size, slotResults);
+  }
+
+  /* --- GAME INIT --- */
+  function initGameBoard(size, images) {
+      currentGridSize = size; 
+      currentStreak = 0; 
+      bingoQueue = []; 
+      isAnimatingBingo = false; 
+      isLevelFinished = false; 
+      coinTimers = {};
+
+      if (size === 3) {
+          viewDaily.classList.remove("hidden"); 
+          viewLevel.classList.add("hidden");
+          const gridEl = document.getElementById("grid3"); 
+          activeCells = Array.from(gridEl.querySelectorAll(".cell")); 
+          activeTopSlots = Array.from(document.getElementById("topTrack3").children); 
+          activeSideSlots = Array.from(document.getElementById("sideTrack3").children); 
+          activeAllLines = [ [0,3,6],[1,4,7],[2,5,8], [0,1,2],[3,4,5],[6,7,8] ];
+          updateMainCalendar();
+      } else if (size === 4) {
+          viewDaily.classList.add("hidden"); 
+          viewLevel.classList.remove("hidden");
+          const gridEl = document.getElementById("grid4"); 
+          activeCells = Array.from(gridEl.querySelectorAll(".cell")); 
+          activeTopSlots = Array.from(document.getElementById("topTrack4").children); 
+          activeSideSlots = Array.from(document.getElementById("sideTrack4").children); 
+          activeAllLines = [ [0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15], [0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15] ];
+      }
+      
+      lineCompleted = new Array(activeAllLines.length).fill(false);
+      const allSlots = [...activeTopSlots, ...activeSideSlots];
+      allSlots.forEach((slot, i) => {
+          slot.innerHTML = "";
+          slot.className = "track-slot"; 
+          const img = document.createElement("img");
+          img.src = images[i];
+          img.style.opacity = "1"; 
+          slot.appendChild(img);
+      });
+
+      attachCellListeners(); 
+      activeCells.forEach(cell => { cell.className = "cell"; cell.style.background = ""; cell.style.boxShadow = ""; }); 
+      renderStoreList();
+      renderSeasonView(); 
+      updateAvatarFrame(); 
+  }
+
+  function attachCellListeners() {
+      activeCells.forEach((cell, index) => {
+        cell.setAttribute('data-index', index); const newCell = cell.cloneNode(true); cell.parentNode.replaceChild(newCell, cell); activeCells[index] = newCell;
+        let clickTimeout = null;
+        newCell.addEventListener("click", () => {
+            if (isAnimatingBingo) return;
+            if (clickTimeout) { clearTimeout(clickTimeout); clickTimeout = null; onCellDoubleClick(newCell, index); } 
+            else { clickTimeout = setTimeout(() => { clickTimeout = null; onCellSingleClick(newCell, index); }, 250); }
+        });
+      });
+  }
+
+  /* --- GAMEPLAY (Bingo, Logic) --- */
+  function onCellSingleClick(cell, index) {
+      if (cell.classList.contains("check") || cell.classList.contains("cross")) return;
+      cell.classList.add("check"); 
+      coinTimers[index] = setTimeout(() => { if (cell.classList.contains("check")) { launchCoinBurst(cell, 3); } delete coinTimers[index]; }, 300);
+      setTimeout(() => { if (cell.classList.contains("check")) checkBingoAndAnimate(); }, 500);
+  }
+
+  function onCellDoubleClick(cell, index) {
+      if (cell.classList.contains("check")) cell.classList.remove("check");
+      if (cell.classList.contains("cross")) cell.classList.remove("cross"); else cell.classList.add("cross");
+      if (coinTimers[index]) { clearTimeout(coinTimers[index]); delete coinTimers[index]; }
+  }
+
+  function checkBingoAndAnimate() {
+    const gridState = activeCells.map(c => c.classList.contains("check"));
+    let newFoundLines = [];
+    activeAllLines.forEach((line, index) => {
+      if (line.every(i => gridState[i]) && !lineCompleted[index]) {
+        lineCompleted[index] = true; newFoundLines.push({line, index});
+      }
+    });
+    if (newFoundLines.length > 0) { newFoundLines.forEach(item => bingoQueue.push(item)); processBingoQueue(); } 
+    else { checkAllCompleted(); }
+  }
+
+  function processBingoQueue() {
+      if (isAnimatingBingo || bingoQueue.length === 0) return;
+      isAnimatingBingo = true;
+      const currentItem = bingoQueue.shift(); 
+      popup.classList.remove("show"); void popup.offsetWidth; popup.classList.add("show");
+      setTimeout(() => popup.classList.remove("show"), 1500);
+      
+      currentItem.line.forEach(i => activeCells[i].classList.add("bingo-glow"));
+
+      if (!animationsEnabled) {
+          currentItem.line.forEach(i => activeCells[i].classList.remove("bingo-glow"));
+          flyBingoAssetFromSlot(currentItem.index, null, true);
+          isAnimatingBingo = false; checkAllCompleted(); setTimeout(() => processBingoQueue(), 50);
+      } else {
+          flyBingoAssetFromSlot(currentItem.index, () => {
+              currentItem.line.forEach(i => activeCells[i].classList.remove("bingo-glow"));
+              isAnimatingBingo = false; checkAllCompleted(); setTimeout(() => processBingoQueue(), 200);
+          }, false);
+      }
+  }
+  
+  function checkAllCompleted() {
+      if (isLevelFinished) return;
+      if (lineCompleted.every(Boolean)) {
+          isLevelFinished = true; 
+          if (currentGridSize === 3) { setTimeout(() => { transitionOverlay.classList.add("show"); }, 800); } 
+          else { setTimeout(() => { startNextLevelCountdown(); levelCompleteOverlay.classList.add("show"); }, 1000); }
+      }
+  }
+
+  let nextLevelTime = 4 * 60 * 60; 
+  function startNextLevelCountdown() { nextLevelTime = 4 * 60 * 60; }
+  let remainingSeconds = 24 * 60 * 60;
+  setInterval(() => { 
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        const hh = String(Math.floor(remainingSeconds / 3600)).padStart(2,"0"); 
+        const mm = String(Math.floor((remainingSeconds % 3600)/60)).padStart(2,"0"); 
+        const ss = String(remainingSeconds % 60).padStart(2,"0"); 
+        if(timerDisplay) timerDisplay.textContent = `${hh}:${mm}:${ss}`; 
+      }
+      if (levelCompleteOverlay.classList.contains("show") && nextLevelTime > 0) {
+        nextLevelTime--;
+        const hh = String(Math.floor(nextLevelTime / 3600)).padStart(2,"0"); 
+        const mm = String(Math.floor((nextLevelTime % 3600)/60)).padStart(2,"0"); 
+        const ss = String(nextLevelTime % 60).padStart(2,"0"); 
+        nextLevelTimer.textContent = `${hh}:${mm}:${ss}`;
+      }
+  }, 1000);
+
+  function flyBingoAssetFromSlot(lineIndex, onComplete, skipAnim = false) {
+      const size = currentGridSize;
+      let slot = null;
+      if (lineIndex < size) slot = activeTopSlots[lineIndex]; else slot = activeSideSlots[lineIndex - size];
+      if (!slot || !slot.querySelector('img')) { if (onComplete) onComplete(); return; }
+      
+      const slotImg = slot.querySelector('img');
+      const imageSrc = slotImg.src;
+      addStoredItem(imageSrc, "x1"); 
+      slot.classList.add("completed");
+      if (skipAnim) { if (onComplete) onComplete(); return; }
+
+      slotImg.style.opacity = '0';
+      const asset = document.createElement("img"); asset.src = imageSrc; asset.classList.add("flying-collection");
+      phoneScreen.appendChild(asset);
+      const startRect = slot.getBoundingClientRect(); const targetRect = mainPlayBtn.getBoundingClientRect(); const screenRect = phoneScreen.getBoundingClientRect();
+      asset.style.left = (startRect.left - screenRect.left + startRect.width/2 - 20) + "px";
+      asset.style.top = (startRect.top - screenRect.top + startRect.height/2 - 20) + "px";
+      asset.style.opacity = "1";
+      requestAnimationFrame(() => {
+        asset.style.transform = "scale(1.3)";
+        setTimeout(() => { asset.style.left = (targetRect.left - screenRect.left + targetRect.width/2 - 20) + "px"; asset.style.top = (targetRect.top - screenRect.top + targetRect.height/2 - 20) + "px"; asset.style.transform = "scale(0.5)"; }, 100);
+      });
+      setTimeout(() => { asset.opacity = "0"; mainPlayBtn.classList.add("pulse"); setTimeout(() => mainPlayBtn.classList.remove("pulse"), 400); setTimeout(() => asset.remove(), 300); if (onComplete) onComplete(); }, 800);
+  }
+
+  function updateCoinDisplay(amount) { coinTotal += amount; hudCoinCounter.textContent = coinTotal; localStorage.setItem("buzzleCoins", coinTotal); hudTarget.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 150 }); }
+  function launchCoinBurst(startElement, count) { if (!animationsEnabled) { updateCoinDisplay(count); return; } for (let i = 0; i < count; i++) { setTimeout(() => { flyCoinToHud(startElement); }, i * 80); } }
+  function flyCoinToHud(startElement) {
+    const coin = document.createElement("img"); coin.src = "image (1).png"; coin.classList.add("flying-coin"); phoneScreen.appendChild(coin);
+    const screenRect = phoneScreen.getBoundingClientRect(); const startRect = startElement.getBoundingClientRect(); const hudRect = hudTarget.getBoundingClientRect();
+    const startX = (startRect.left - screenRect.left) + (startRect.width / 2) - 14 + ((Math.random() * 40) - 20);
+    const startY = (startRect.top - screenRect.top) + (startRect.height / 2) - 14 + ((Math.random() * 40) - 20);
+    coin.style.left = startX + "px"; coin.style.top = startY + "px"; coin.style.transform = "scale(0)";
+    requestAnimationFrame(() => { coin.style.opacity = "1"; coin.style.transform = "scale(1.2) rotate(360deg)"; setTimeout(() => { coin.style.left = ((hudRect.left - screenRect.left) + hudRect.width/2 - 14) + "px"; coin.style.top = ((hudRect.top - screenRect.top) + hudRect.height/2 - 14) + "px"; coin.style.transform = "scale(0.8) rotate(720deg)"; }, 50); });
+    setTimeout(() => { coin.style.opacity = "0"; updateCoinDisplay(1); setTimeout(() => coin.remove(), 300); }, 750);
+  }
+
+  function addStoredItem(imageSrc, multi) { storedItems.unshift({ id: Date.now() + Math.random(), img: imageSrc, multi: "" }); renderStoreList(); }
+  function claimSpecificItem(itemId) { storedItems = storedItems.filter(item => item.id !== itemId); updateCoinDisplay(20); renderStoreList(); }
+  function renderStoreList() { 
+      if (!storeList) return; 
+      if (storedItems.length === 0) { storeList.innerHTML = `<div style="font-size:10px; text-align:center; opacity:0.7; margin-top:16px;">BingoBox is empty.</div>`; return; } 
+      storeList.innerHTML = ""; 
+      storedItems.forEach(item => { 
+          const rowDiv = document.createElement("div"); rowDiv.className = "store-row"; 
+          const iconCol = document.createElement("div"); iconCol.className = "store-col-icon"; iconCol.innerHTML = `<img src="${item.img}" alt="reward" style="width:28px;height:28px;object-fit:contain;">`; 
+          const infoCol = document.createElement("div"); infoCol.className = "store-col-info"; infoCol.style.flex="1"; 
+          infoCol.innerHTML = `<span class="track-label">REWARD</span>`; 
+          const actionCol = document.createElement("div"); actionCol.className = "store-col-action"; 
+          const claimBtn = document.createElement("button"); claimBtn.className = "mini-claim-btn"; claimBtn.innerText = "CLAIM"; claimBtn.style.cssText = "background:#fff;border:1px solid #111;border-radius:3px;font-size:9px;padding:4px 8px;cursor:pointer;";
+          claimBtn.addEventListener("click", (e) => { e.stopPropagation(); claimSpecificItem(item.id); }); 
+          actionCol.appendChild(claimBtn); 
+          rowDiv.appendChild(iconCol); rowDiv.appendChild(infoCol); rowDiv.appendChild(actionCol); 
+          storeList.appendChild(rowDiv); 
+      }); 
+  }
+
+  /* --- SEASON & STREAK LOGIC --- */
+ /* --- SEASON & STREAK LOGIC (DÜZELTİLMİŞ) --- */
+  function renderSeasonView() {
+      weeksContainer.innerHTML = ''; 
+      const currentData = allSeasons[currentSeasonIndex];
+      seasonTitleDisplay.innerText = currentData.name;
+
+      // Haftalar döngüsü (Satırları oluşturur)
+      currentData.weeks.forEach((week, wIndex) => {
+          const row = document.createElement('div');
+          row.className = 'progress-row';
+          
+          const label = document.createElement('span');
+          label.className = 'week-label';
+          label.innerText = 'w' + (wIndex + 1);
+          row.appendChild(label);
+
+          const dotsContainer = document.createElement('div');
+          dotsContainer.className = 'dots-container';
+          dotsContainer.setAttribute("data-windex", wIndex); 
+
+          // Günler döngüsü (Noktaları oluşturur)
+          week.forEach((status, dIndex) => {
+              const dot = document.createElement('div');
+              dot.className = 'dot';
+              dot.setAttribute("data-dindex", dIndex);
+              
+              // Renk durumları
+              if (status === 1) dot.classList.add('green');
+              else if (status === 2) dot.classList.add('yellow');
+              else if (status === 3) dot.classList.add('blue');
+              else if (status === 4) dot.classList.add('red'); // Kırmızı eklendi
+              else dot.classList.add('empty');
+              
+              dot.onclick = () => cycleStatus(wIndex, dIndex); // Tıklama işlevi
+
+              // ÖNEMLİ DÜZELTME: Noktayı container'a ekle
+              dotsContainer.appendChild(dot);
+          });
+
+          // ÖNEMLİ DÜZELTME: Container ve satırı döngü bittikten sonra ekle
+          row.appendChild(dotsContainer);
+          weeksContainer.appendChild(row);
+      });
+      
+      calculateStreak();
+  }
+
+  /* --- DRAG TO PAINT LOGIC --- */
+  let isDragging = false;
+  
+  seasonBox.addEventListener("mousedown", () => isDragging = true);
+  window.addEventListener("mouseup", () => isDragging = false);
+  
+  seasonBox.addEventListener("touchstart", (e) => isDragging = true);
+  window.addEventListener("touchend", () => isDragging = false);
+
+  seasonBox.addEventListener("mousemove", (e) => {
+      if(isDragging && e.target.classList.contains("dot")) {
+          const wIndex = parseInt(e.target.parentElement.getAttribute("data-windex"));
+          const dIndex = parseInt(e.target.getAttribute("data-dindex"));
+          if(allSeasons[currentSeasonIndex].weeks[wIndex][dIndex] !== 1) {
+              setDayStatus(wIndex, dIndex, 1);
+          }
+      }
+  });
+
+  seasonBox.addEventListener("touchmove", (e) => {
+      if(!isDragging) return;
+      e.preventDefault(); 
+      const touch = e.touches[0];
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      if(target && target.classList.contains("dot")) {
+           const wIndex = parseInt(target.parentElement.getAttribute("data-windex"));
+           const dIndex = parseInt(target.getAttribute("data-dindex"));
+           if(allSeasons[currentSeasonIndex].weeks[wIndex][dIndex] !== 1) {
+               setDayStatus(wIndex, dIndex, 1);
+           }
+      }
+  });
+
+function cycleStatus(wIndex, dIndex) {
+    let current = allSeasons[currentSeasonIndex].weeks[wIndex][dIndex];
+    let nextState = 0;
+    
+    // 0: Boş -> 1: Yeşil
+    // 1: Yeşil -> 2: Sarı
+    // 2: Sarı -> 3: Mavi
+    // 3: Mavi -> 4: Kırmızı (YENİ)
+    // 4: Kırmızı -> 0: Boş
+
+    if (current === 0) nextState = 1;
+    else if (current === 1) nextState = 2;
+    else if (current === 2) nextState = 3;
+    else if (current === 3) nextState = 4; // Mavi'den Kırmızıya geçer
+    else if (current === 4) nextState = 0; // Kırmızı'dan başa döner
+    else nextState = 0;
+    
+    setDayStatus(wIndex, dIndex, nextState);
+}
+
+  function setDayStatus(wIndex, dIndex, status) {
+      allSeasons[currentSeasonIndex].weeks[wIndex][dIndex] = status;
+      renderSeasonView(); 
+      updateAvatarFrame(); 
+      updateMainCalendar();
+  }
+
+/* --- CHECK REWARDS ON SEASON CHANGE (TIER BASED LOGIC) --- */
+  function handleSeasonChangeReward() {
+      const currentSeason = allSeasons[currentSeasonIndex];
+      let totalReward = 0;
+      
+      let currentPerfectCount = 0;
+      currentSeason.weeks.forEach(week => {
+          if (week.every(day => day === 1)) {
+              currentPerfectCount++;
+          }
+      });
+
+      const paidTiersCount = currentSeason.claimedWeeks.length;
+
+      if (currentPerfectCount > paidTiersCount) {
+          for (let i = paidTiersCount + 1; i <= currentPerfectCount; i++) {
+              totalReward += (i * 1000); 
+          }
+
+          currentSeason.weeks.forEach((week, wIndex) => {
+               const isWeekComplete = week.every(day => day === 1);
+               const isAlreadyMarked = currentSeason.claimedWeeks.includes(wIndex);
+               
+               if(isWeekComplete && !isAlreadyMarked) {
+                   currentSeason.claimedWeeks.push(wIndex);
+               }
+          });
+
+          triggerSeasonReward(totalReward, currentPerfectCount);
+      }
+  }
+
+  function triggerSeasonReward(amount, tierLevel) {
+      let frameColorHex = "#00d2ff"; 
+      if (tierLevel === 2) { frameColorHex = "#d900ff"; } 
+      else if (tierLevel === 3) { frameColorHex = "#ff3300"; } 
+      else if (tierLevel === 4) { frameColorHex = "#FFD700"; } 
+
+      srSubtitle.innerText = "SEASON PROGRESS REWARD"; 
+      srSubtitle.style.color = frameColorHex; 
+
+      srAmount.innerHTML = `+${amount} <img src="image (1).png" class="sr-coin-img" alt="Coin">`;
+      
+      seasonRewardOverlay.classList.add("show");
+      updateCoinDisplay(amount);
+  }
+
+  srClaimBtn.addEventListener("click", () => {
+      seasonRewardOverlay.classList.remove("show");
+  });
+
+  /* --- SEASON NAVIGATION --- */
+  prevSeasonBtn.addEventListener("click", () => {
+      handleSeasonChangeReward();
+      
+      if (currentSeasonIndex > 0) {
+          currentSeasonIndex--;
+          renderSeasonView();
+          updateAvatarFrame(); 
+          updateMainCalendar(); 
+      }
+  });
+
+  nextSeasonBtn.addEventListener("click", () => {
+       handleSeasonChangeReward();
+
+       if (currentSeasonIndex < allSeasons.length - 1) {
+           currentSeasonIndex++;
+           renderSeasonView();
+           updateAvatarFrame(); 
+           updateMainCalendar(); 
+       }
+  });
+
+  /* --- DOUBLE CLICK TO CLEAR BOARD & BAR --- */
+  function resetDailyProgress() {
+      startGameDirectly(3); 
+      if(allSeasons[currentSeasonIndex] && allSeasons[currentSeasonIndex].weeks[0]) {
+          allSeasons[currentSeasonIndex].weeks[0] = [0,0,0,0,0,0,0];
+          updateMainCalendar();
+          renderSeasonView(); 
+          updateAvatarFrame();
+      }
+  }
+
+  closeSeasonModal.addEventListener("contextmenu", (e) => {
+      e.preventDefault(); 
+      allSeasons[currentSeasonIndex].weeks = allSeasons[currentSeasonIndex].weeks.map(week => week.map(() => 0));
+      allSeasons[currentSeasonIndex].claimedWeeks = []; 
+      renderSeasonView();
+      updateAvatarFrame();
+      updateMainCalendar();
+      seasonBox.animate([{ transform: 'translateX(-5px)'}, { transform: 'translateX(5px)'}, { transform: 'translateX(0)'}], { duration: 200 });
+  });
+  closeSeasonModal.addEventListener("click", () => {
+      seasonModal.classList.remove("open");
+  });
+
+  /* --- DYNAMIC CALENDAR STRIP LOGIC --- */
+  const stripPills = document.querySelectorAll('.calendar-strip .day-pill');
+  stripPills.forEach((pill, index) => {
+      pill.addEventListener('click', () => {
+          cycleStatus(0, index);
+      });
+  });
+
+  function updateMainCalendar() {
+      const currentSeasonData = allSeasons[currentSeasonIndex];
+      if(!currentSeasonData || !currentSeasonData.weeks || !currentSeasonData.weeks[0]) return;
+
+      const weekData = currentSeasonData.weeks[0];
+      let activeSet = false;
+
+      stripPills.forEach((pill, index) => {
+          pill.className = 'day-pill';
+          const status = weekData[index];
+        /* --- updateMainCalendar Fonksiyonu İçindeki İlgili Kısım --- */
+
+// Mevcut kodun içinde bu bloğu bul ve güncelle:
+pill.classList.remove('success', 'fail', 'recoverable', 'active', 'locked'); // 'locked' temizlemeyi ekle
+
+if (status === 1) pill.classList.add('success');
+else if (status === 2) pill.classList.add('fail');
+else if (status === 3) pill.classList.add('recoverable');
+else if (status === 4) pill.classList.add('locked'); // <-- YENİ EKLENEN SATIR
+          if (status === 0 && !activeSet) {
+              pill.classList.add('active');
+              activeSet = true;
+          }
+      });
+  }
+
+  /* --- AVATAR FRAME & BADGE LOGIC (4 WEEKS) --- */
+  function updateAvatarFrame() {
+      const currentSeasonData = allSeasons[currentSeasonIndex];
+      if(!currentSeasonData) {
+          const avatarWrapper = document.querySelector('.avatar-wrapper');
+          avatarWrapper.classList.remove('frame-week-1', 'frame-week-2', 'frame-week-3', 'frame-week-4');
+          return;
+      }
+
+      const weeks = currentSeasonData.weeks;
+      let perfectWeeks = 0;
+
+      weeks.forEach(week => {
+          const wins = week.filter(d => d === 1).length;
+          if (wins === 7) perfectWeeks++;
+      });
+      
+      const avatarWrapper = document.querySelector('.avatar-wrapper');
+      avatarWrapper.classList.remove('frame-week-1', 'frame-week-2', 'frame-week-3', 'frame-week-4');
+
+      if (perfectWeeks >= 4) {
+          avatarWrapper.classList.add('frame-week-4'); 
+      } else if (perfectWeeks === 3) {
+          avatarWrapper.classList.add('frame-week-3'); 
+      } else if (perfectWeeks === 2) {
+          avatarWrapper.classList.add('frame-week-2'); 
+      } else if (perfectWeeks >= 1) {
+          avatarWrapper.classList.add('frame-week-1'); 
+      }
+  }
+
+/* --- DÜZELTİLMİŞ STREAK MANTIĞI --- */
+function calculateStreak() {
+    let totalStreak = 0;
+    let flatList = [];
+    
+    // 1. Tüm sezonun verilerini tek bir düz listede topla
+    allSeasons[currentSeasonIndex].weeks.forEach(week => {
+        week.forEach(day => flatList.push(day));
+    });
+
+    // 2. Listenin en sonundan başa doğru git.
+    // Amacımız: Sondaki "henüz oynanmamış" (0 olan) günleri atlamak.
+    let i = flatList.length - 1;
+    while (i >= 0 && flatList[i] === 0) {
+        i--;
+    }
+
+    // 3. Artık 'i' değişkeni, en son işlem yapılmış (renkli) günün indeksinde.
+    // Buradan geriye doğru kesintisiz 1'leri (Yeşilleri) sayalım.
+    for (; i >= 0; i--) {
+        let status = flatList[i];
+
+        if (status === 1) {
+            // YEŞİL: Seriye ekle
+            totalStreak++;
+        } else {
+            // SARI (2), MAVİ (3), KIRMIZI (4) veya ARADAKİ BOŞLUK (0)
+            // Yeşil dışında herhangi bir şey seriyi bozar.
+            break;
+        }
+    }
+    
+    // Ekrana yazdır
+    streakNumberDisplay.innerText = totalStreak;
+}
+  /* --- OTHER BUTTON LISTENERS --- */
+  transBtn.addEventListener("click", () => { transitionOverlay.classList.remove("show"); startGameDirectly(4); });
+  
+  mainPlayBtn.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) { 
+          e.preventDefault(); 
+          resetDailyProgress(); 
+      }
+  });
+  mainPlayBtn.addEventListener("click", () => { 
+      startGameDirectly(3); 
+  }); 
+  mainPlayBtn.addEventListener("dblclick", () => {
+      resetDailyProgress();
+  });
+
+  const levelTargetSection = document.getElementById("levelTargetSection");
+  levelTargetSection.addEventListener("click", () => {
+    if (!viewLevel.classList.contains("hidden")) { startGameDirectly(4); }
+  });
+
+  levelCompleteOverlay.addEventListener("click", () => { levelCompleteOverlay.classList.remove("show"); startGameDirectly(4); });
+
+  timesUpTrigger.addEventListener("click", () => {
+     timesUpGrid.innerHTML = ""; 
+     const allSlots = [...activeTopSlots, ...activeSideSlots]; 
+     const rewardsMap = {}; 
+     allSlots.forEach(slot => { 
+         if (!slot.classList.contains('completed')) { 
+             const imgElement = slot.querySelector('img'); 
+             if (imgElement) { 
+                 const imgSrc = imgElement.src; 
+                 if (rewardsMap[imgSrc]) { rewardsMap[imgSrc] += 1; } else { rewardsMap[imgSrc] = 1; } 
+             } 
+         } 
+     });
+     const keys = Object.keys(rewardsMap); 
+     if (keys.length === 0) { timesUpGrid.innerHTML = `<div style="width:100%; text-align:center; font-size:11px; opacity:0.6; margin-top:8px;">No active power-ups collected.<br>Here is a consolation prize!</div><div class="reward-item-mini" style="margin:4px auto;"><img src="image (1).png"><div class="reward-badge">x50</div></div>`; updateCoinDisplay(50); } 
+     else { 
+         keys.forEach(src => { 
+             const totalMulti = rewardsMap[src]; 
+             const itemDiv = document.createElement("div"); itemDiv.className = "reward-item-mini"; itemDiv.innerHTML = `<img src="${src}"><div class="reward-badge">x${totalMulti}</div>`; 
+             timesUpGrid.appendChild(itemDiv); 
+             for(let k=0; k<totalMulti; k++) addStoredItem(src, "x1"); 
+         }); 
+     } 
+     timesUpOverlay.classList.add("show");
+  });
+  
+  timesUpClaimBtn.addEventListener("click", () => { timesUpOverlay.classList.remove("show"); startGameDirectly(3); });
+
+  dailyClaimBtn.addEventListener("click", () => dailyOverlay.classList.remove("show"));
+  dailyStoreBtn.addEventListener("click", () => { const randomImg = POWER_UP_LIST[Math.floor(Math.random() * POWER_UP_LIST.length)]; addStoredItem(randomImg, "x1"); dailyOverlay.classList.remove("show"); storeOverlay.classList.add("show"); });
+  dailyOverlay.addEventListener("click", (e) => { if (e.target === dailyOverlay) dailyOverlay.classList.remove("show"); }); storeOverlay.addEventListener("click", (e) => { if (e.target === storeOverlay) storeOverlay.classList.remove("show"); });
+  obstacleTrigger.addEventListener("click", () => { obstacleGrid.innerHTML = ""; OBSTACLE_DATA.forEach(obs => { const card = document.createElement("div"); card.className = "obstacle-card"; card.innerHTML = `<img src="${obs.img}"><div class="obstacle-card-name">${obs.name}</div>`; obstacleGrid.appendChild(card); }); obstaclePanelOverlay.classList.add("show"); obstaclePanel.classList.remove("open"); void obstaclePanel.offsetWidth; obstaclePanel.classList.add("open"); });
+  obstaclePanelClose.addEventListener("click", () => obstaclePanelOverlay.classList.remove("show")); obstaclePanelOverlay.addEventListener("click", (e) => { if (e.target === obstaclePanelOverlay) obstaclePanelOverlay.classList.remove("show"); });
+  
+  streakTrigger.addEventListener("click", () => { seasonModal.classList.add("open"); renderSeasonView(); });
+  closeSeasonModal.addEventListener("click", () => { seasonModal.classList.remove("open"); });
+  seasonModal.addEventListener("click", (e) => { if (e.target === seasonModal) seasonModal.classList.remove("open"); });
+
+  startGameDirectly(3); 
+</script>
+</body>
+</html>
